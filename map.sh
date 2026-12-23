@@ -34,6 +34,16 @@
 
 DONT_SNAT_TO="0"
 
+#------------------------------------
+#     Additional fixes by masamasa1029 (2026-12-23)
+#------------------------------------
+# - Use a per-interface nftables table (mape_<cfg>) so multiple
+#   MAP-E interfaces do not delete each other's table.
+# - Delete that table in proto_map_teardown() so no stale rules remain.
+# - Match DONT_SNAT_TO with a shell case pattern instead of spawning
+#   grep for every port (thousands of processes at interface setup).
+# The SNAT behaviour itself is unchanged from cmspam's version.
+
 
 [ -n "$INCLUDE_ONLY" ] || {
 	. /lib/functions.sh
@@ -170,13 +180,14 @@ proto_map_setup() {
 	    local portcount=0
 	    local allports=""
 	    for portset in $(eval "echo \$RULE_${k}_PORTSETS"); do
-		local startport=$(echo $portset | cut -d'-' -f1)
-		local endport=$(echo $portset | cut -d'-' -f2)
-		for x in $(seq $startport $endport); do
-			if ! echo "$DONT_SNAT_TO" | tr ' ' '\n' | grep -qw $x; then                        
-				allports="$allports $portcount : $x , "
-				portcount=`expr $portcount + 1`
-			fi
+		local startport="${portset%%-*}"
+		local endport="${portset##*-}"
+		for x in $(seq "$startport" "$endport"); do
+			case " $DONT_SNAT_TO " in
+			*" $x "*) continue ;;
+			esac
+			allports="$allports $portcount : $x , "
+			portcount=$((portcount + 1))
 		done
 	    done
 	    allports=${allports%??}
@@ -187,11 +198,10 @@ proto_map_setup() {
 #------------------------------------
             #MODIFICATION 2: Create mape table
 #------------------------------------
-            if nft list tables | grep -q "table inet mape"; then                                               
-                nft delete table inet mape                                                                             
-            fi                                                                                                         
-            nft add table inet mape
-            nft add chain inet mape srcnat {type nat hook postrouting priority 0\; policy accept\; }
+            local mapetable="mape_$(printf %s "$cfg" | tr -c 'A-Za-z0-9_' '_')"
+            nft delete table inet "$mapetable" 2>/dev/null
+            nft add table inet "$mapetable"
+            nft add chain inet "$mapetable" srcnat {type nat hook postrouting priority 0\; policy accept\; }
 #------------------------------------
 	    #END MODIFICATION 2
 #------------------------------------
@@ -200,10 +210,8 @@ proto_map_setup() {
 #------------------------------------
 	    #MODIFICATION 3: Create the rules to snat to all the ports
 #------------------------------------
-	    local counter=0
-	    
             for proto in icmp tcp udp; do
-                nft add rule inet mape srcnat ip protocol $proto oifname "map-$cfg" snat ip to $(eval "echo \$RULE_${k}_IPV4ADDR") : numgen inc mod $portcount map { $allports }
+                nft add rule inet "$mapetable" srcnat ip protocol $proto oifname "map-$cfg" snat ip to $(eval "echo \$RULE_${k}_IPV4ADDR") : numgen inc mod $portcount map { $allports }
             done
 	    #END MODIFICATION 3
 	    
@@ -280,6 +288,10 @@ proto_map_setup() {
 proto_map_teardown() {
 	local cfg="$1"
 	local link="map-$cfg"
+
+	# Remove the per-interface SNAT table created in proto_map_setup()
+	local mapetable="mape_$(printf %s "$cfg" | tr -c 'A-Za-z0-9_' '_')"
+	nft delete table inet "$mapetable" 2>/dev/null
 
 	json_get_var type type
 
