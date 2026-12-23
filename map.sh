@@ -41,7 +41,7 @@ DONT_SNAT_TO="0"
 #   MAP-E interfaces do not delete each other's table.
 # - Delete that table in proto_map_teardown() so no stale rules remain.
 # - Match DONT_SNAT_TO with a shell case pattern instead of spawning
-#   grep for every port (thousands of processes at interface setup).
+#   grep for every port at interface setup.
 # The SNAT behaviour itself is unchanged from cmspam's version.
 
 
