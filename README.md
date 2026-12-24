@@ -103,8 +103,8 @@ ping -c 3 8.8.8.8
 
 ```sh
 wget -O /tmp/mape-port-usage.sh https://raw.githubusercontent.com/masamasa1029/OpenWrt-MAPE-map-sh/main/tools/mape-port-usage.sh
-sh /tmp/mape-port-usage.sh            # インターフェース名が mape の場合
-sh /tmp/mape-port-usage.sh mape_wan6  # インターフェース名が wan6 の場合
+sh /tmp/mape-port-usage.sh            # mape で始まるテーブルを自動検出
+sh /tmp/mape-port-usage.sh mape_wan6  # テーブルを指定する場合
 ```
 
 ## サーバー公開ポートを除外したい場合
