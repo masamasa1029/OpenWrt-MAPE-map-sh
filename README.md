@@ -96,6 +96,17 @@ nft list table inet mape_wan6   # 名前はインターフェース名に合わ�
 ping -c 3 8.8.8.8
 ```
 
+## 使用中ポート数の確認
+
+`tools/mape-port-usage.sh` で、割り当てポートのうち現在何個が
+使用中かを確認できます（プロトコル別に表示）。
+
+```sh
+wget -O /tmp/mape-port-usage.sh https://raw.githubusercontent.com/masamasa1029/OpenWrt-MAPE-map-sh/main/tools/mape-port-usage.sh
+sh /tmp/mape-port-usage.sh            # インターフェース名が mape の場合
+sh /tmp/mape-port-usage.sh mape_wan6  # インターフェース名が wan6 の場合
+```
+
 ## サーバー公開ポートを除外したい場合
 
 `map.sh` 冒頭の `DONT_SNAT_TO` に、SNAT に使わせたくないポートを
