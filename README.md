@@ -51,10 +51,11 @@ SNAT の動作自体は cmspam 版から変えず、次の3点だけ直しまし
 ## 設置方法
 
 ルーター上で実行します。事前に現在のファイルを退避してください。
+GitHub から直接取得する場合は次のとおりです。
 
 ```sh
 cp /lib/netifd/proto/map.sh /root/map.sh.bak
-cp map.sh /lib/netifd/proto/map.sh
+wget -O /lib/netifd/proto/map.sh https://raw.githubusercontent.com/masamasa1029/OpenWrt-MAPE-map-sh/main/map.sh
 chmod +x /lib/netifd/proto/map.sh
 ```
 
