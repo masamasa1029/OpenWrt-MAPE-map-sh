@@ -16,7 +16,8 @@
 #
 # 注意:
 #   ポートはプロトコル（TCP/UDP/ICMP）ごとに別々に割り当てられるため、
-#   使用数はプロトコル別に表示します。conntrack に残っている
+#   使用数はプロトコル別に表示します。ICMP はポートの代わりに
+#   識別子（id）を数えます。conntrack に残っている
 #   TIME_WAIT 等の終了直後の接続も「使用中」に含まれます。
 
 WORK_DIR="$(mktemp -d)"
@@ -58,10 +59,10 @@ for TABLE_NAME in $TABLE_NAMES; do
             protocol = $3
             for (i = 1; i <= NF; i++) {
                 if ($i == "dst=" shared_ip) {
-                    # この後ろにある最初の dport が割り当てポート
+                    # この後ろにある最初の dport（ICMP は id）が割り当てポート
                     for (j = i + 1; j <= NF; j++) {
-                        if ($j ~ /^dport=/) {
-                            sub(/^dport=/, "", $j)
+                        if ($j ~ /^(dport|id)=/) {
+                            sub(/^(dport|id)=/, "", $j)
                             print protocol, $j
                             break
                         }
